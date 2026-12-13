@@ -1,0 +1,47 @@
+/* Custom font for a clean look */
+body {
+    font-family: "Inter", sans-serif;
+    background-color: #f3f4f6; /* Light gray background */
+}
+/* Style for the generated code textarea (an id, so Tailwind's preflight cannot override the font) */
+#generatedCode {
+    resize: vertical;
+    min-height: 420px;
+    font-family: ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    white-space: pre;
+    overflow-x: auto;
+}
+/* Tailwind's display classes (grid, flex) would otherwise beat the hidden attribute */
+[hidden] {
+    display: none !important;
+}
+/* The project tree: every file at its real path */
+.tree {
+    font-family: ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    max-height: 520px;
+    overflow-y: auto;
+}
+.tree-row {
+    white-space: nowrap;
+}
+.tree-guide {
+    color: #9ca3af;
+    white-space: pre;
+}
+.tree-file {
+    color: #374151;
+    border-radius: 0.25rem;
+    padding: 0 0.3rem;
+}
+.tree-file:hover {
+    color: #4f46e5;
+    background: #eef2ff;
+}
+.tree-file[aria-current="true"] {
+    color: #fff;
+    background: #4f46e5;
+    font-weight: 600;
+}

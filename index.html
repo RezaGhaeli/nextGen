@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Next.js App Generator</title>
+    <meta name="description" content="Generate a complete Next.js (App Router) project with a MongoDB/Mongoose REST API and admin pages from a model you describe.">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- JSZip: builds the downloadable project .zip in the browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="stylesheet" href="nextgen.css">
+</head>
+
+<body class="p-4 sm:p-6 md:p-8 lg:p-10 flex justify-center items-start min-h-screen">
+    <main class="bg-white p-6 sm:p-8 rounded-xl shadow-lg w-full max-w-5xl border border-gray-200">
+        <h1 class="text-3xl sm:text-4xl font-bold text-center text-gray-800 mb-2">
+            <span class="text-indigo-600">Custom</span> Next.js App Generator
+        </h1>
+        <p class="text-center text-gray-600 mb-8">Describe a model, and get a complete Next.js project (App Router):
+            a REST API with MongoDB and Mongoose 9, admin pages with server actions, and every file already in the folder
+            it belongs in. The connection string stays in <code>.env.local</code>.</p>
+
+        <!-- Model -->
+        <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="modelName" class="block text-gray-700 text-lg font-semibold mb-2">Model name</label>
+                <input type="text" id="modelName" placeholder="Name of one record, singular (e.g., Product)"
+                    class="shadow-sm appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <p class="text-xs text-gray-500 mt-1">The kind of thing your app stores, in the singular, like a class name.</p>
+            </div>
+            <div>
+                <label for="pluralName" class="block text-gray-700 text-lg font-semibold mb-2">Plural (URL, folders and collection)</label>
+                <input type="text" id="pluralName" placeholder="Filled in from the model name (e.g., products)"
+                    class="shadow-sm appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <p id="pluralHint" class="text-xs text-gray-500 mt-1">Filled in for you; change it if needed. Used in the URL <code>/api/&lt;plural&gt;</code>, the folder names and as the collection name.</p>
+            </div>
+        </div>
+
+        <!-- MongoDB Connection Details -->
+        <fieldset class="mb-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
+            <legend class="text-xl font-semibold text-gray-800 px-1">MongoDB connection</legend>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-gray-700">
+                <label class="flex items-center gap-2"><input type="radio" name="dbMode" value="atlas" checked> MongoDB Atlas</label>
+                <label class="flex items-center gap-2"><input type="radio" name="dbMode" value="local"> Local MongoDB (127.0.0.1:27017)</label>
+                <label class="flex items-center gap-2"><input type="radio" name="dbMode" value="uri"> Paste a connection string</label>
+            </div>
+            <div id="atlasFields" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label for="mongoUserId" class="block text-gray-700 text-sm font-medium mb-1">Database user (Atlas › Database Access)</label>
+                    <input type="text" id="mongoUserId" placeholder="Your database user name (e.g., shopuser)" autocomplete="off"
+                        class="shadow-sm appearance-none border rounded-lg w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                </div>
+                <div>
+                    <label for="mongoPassword" class="block text-gray-700 text-sm font-medium mb-1">Database user's password</label>
+                    <input type="password" id="mongoPassword" placeholder="That user's password (e.g., Sh0p-Pass!)" autocomplete="new-password"
+                        class="shadow-sm appearance-none border rounded-lg w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="mongoUri" class="block text-gray-700 text-sm font-medium mb-1">Cluster address</label>
+                    <input type="text" id="mongoUri" placeholder="Your cluster address (e.g., cluster0.ab1cd.mongodb.net)"
+                        class="shadow-sm appearance-none border rounded-lg w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                </div>
+            </div>
+            <div id="uriFields" class="mb-4" hidden>
+                <label for="mongoFullUri" class="block text-gray-700 text-sm font-medium mb-1">Connection string (include the database name)</label>
+                <input type="text" id="mongoFullUri" placeholder="e.g., mongodb+srv://shopuser:pass@cluster0.ab1cd.mongodb.net/shopdb"
+                    class="shadow-sm appearance-none border rounded-lg w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-1 focus:ring-indigo-400">
+            </div>
+            <div id="databaseField">
+                <label for="mongoDatabaseName" class="block text-gray-700 text-sm font-medium mb-1">Database name <span class="text-red-500">*</span></label>
+                <input type="text" id="mongoDatabaseName" placeholder="Name of your database (e.g., shopdb)"
+                    class="shadow-sm appearance-none border rounded-lg w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-1 focus:ring-indigo-400">
+            </div>
+            <p class="text-xs text-gray-600 mt-3">Everything stays in your browser: nothing is sent anywhere. The connection
+                string (with the password) is written to <code>.env.local</code>, never into the code.</p>
+        </fieldset>
+
+        <!-- Attributes Section -->
+        <div class="mb-6">
+            <h2 class="block text-gray-700 text-lg font-semibold mb-3">Model attributes</h2>
+            <div id="attributesContainer" class="space-y-4"></div>
+            <button id="addAttributeBtn" type="button"
+                class="mt-4 w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                + Add Attribute
+            </button>
+            <p class="text-xs text-gray-500 mt-2"><code>_id</code> is added for you (and <code>createdAt</code> / <code>updatedAt</code> with timestamps on).</p>
+        </div>
+
+        <!-- Options -->
+        <fieldset class="mb-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
+            <legend class="text-xl font-semibold text-gray-800 px-1">Project options</legend>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <div>
+                    <label for="language" class="block text-gray-700 text-sm font-medium mb-1">Language</label>
+                    <select id="language" class="w-full py-2 px-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                        <option value="js">JavaScript (.js / .jsx)</option>
+                        <option value="ts">TypeScript (.ts / .tsx)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-gray-700 text-sm">
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="ui" class="h-5 w-5 text-indigo-600 rounded mt-0.5" checked>
+                        <span><strong>Admin pages</strong><br><span class="text-gray-500">A list page with an add form and Delete buttons (server actions).</span></span>
+                    </label>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="timestamps" class="h-5 w-5 text-indigo-600 rounded mt-0.5" checked>
+                        <span><strong>Timestamps</strong><br><span class="text-gray-500">Adds createdAt / updatedAt; lists show the newest first.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="zod" class="h-5 w-5 text-indigo-600 rounded mt-0.5">
+                        <span><strong>Validate with Zod</strong><br><span class="text-gray-500">Off: the Mongoose schema checks the data. On: Zod rules shared by the API and the form.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="srcDir" class="h-5 w-5 text-indigo-600 rounded mt-0.5">
+                        <span><strong>Use a <code>src/</code> folder</strong><br><span class="text-gray-500">Puts app/, lib/ and models/ inside src/.</span></span>
+                    </label>
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- Generate -->
+        <button id="generateCodeBtn" type="button"
+            class="w-full mb-4 bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+            Generate Next.js Project
+        </button>
+
+        <!-- Feedback Message -->
+        <div id="message" class="text-center text-sm font-medium text-green-700 mb-4 min-h-5 whitespace-pre-line" role="status" aria-live="polite"></div>
+
+        <!-- Generated project -->
+        <section id="outputSection" hidden>
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-2">
+                <h2 class="text-gray-700 text-lg font-semibold">Generated project</h2>
+                <div class="flex gap-2">
+                    <button id="copyCodeBtn" type="button"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 ease-in-out">Copy this file</button>
+                    <button id="downloadZipBtn" type="button"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 ease-in-out">Download project (.zip)</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] gap-3">
+                <nav id="fileTree" class="tree p-3 border border-gray-300 rounded-lg bg-gray-50 overflow-x-auto" aria-label="Project files"></nav>
+                <div class="min-w-0">
+                    <div class="px-3 py-2 border border-b-0 border-gray-300 rounded-t-lg bg-white">
+                        <code id="filePath" class="text-sm font-semibold text-indigo-700 break-all"></code>
+                        <p id="fileNote" class="text-xs text-gray-500"></p>
+                    </div>
+                    <label for="generatedCode" class="sr-only">File contents</label>
+                    <textarea id="generatedCode" readonly spellcheck="false"
+                        class="w-full p-4 border border-gray-300 rounded-b-lg bg-gray-50 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+            <p class="text-sm text-gray-600 mt-2">Then: unzip, <code>npm install</code>, <code>npm run dev</code>, and open
+                <code>http://localhost:3000</code>. Click a file to read it: the path above it is where it goes, and
+                <code>README.md</code> explains why each one lives there.</p>
+        </section>
+
+        <!-- How to test the generated app -->
+        <section id="testSection" class="mt-8" hidden>
+            <h2 class="text-gray-800 text-2xl font-bold mb-2">Test your app</h2>
+            <ol class="list-decimal ml-6 text-gray-700 space-y-1 mb-4">
+                <li>Start it: unzip the project, then <code>npm install</code> and <code>npm run dev</code>. Wait for <em>Ready</em>.</li>
+                <li id="adminStep">Open <code id="adminUrl"></code> in the browser: add a few records with the form and delete one.</li>
+                <li>In an API tester (for example Thunder Client in VS Code), create each request below in order. Choose the method, paste the URL, and for a body pick
+                    <strong>Body › raw › JSON</strong>. After request 1, copy the <code>_id</code> from the reply and use it where the URL says <code>&lt;id&gt;</code>.</li>
+            </ol>
+            <h3 class="text-gray-800 text-lg font-semibold mt-6 mb-1">Sample JSON to create records</h3>
+            <p class="text-sm text-gray-700 mb-3">Send <strong>POST</strong> <code id="sampleUrl"></code> once with each body below
+                (<strong>Body › raw › JSON</strong>) to put some data in your database. Each one answers <strong>201</strong> with the saved record and its <code>_id</code>.</p>
+            <div id="sampleList" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6"></div>
+
+            <h3 class="text-gray-800 text-lg font-semibold mb-3">Test every endpoint, in order</h3>
+            <div id="testList" class="space-y-3"></div>
+        </section>
+
+        <footer class="mt-6 text-center text-gray-600 text-sm">
+            <p>Created by Reza Ghaeli &middot;
+                <a href="https://github.com/RezaGhaeli/nextGen" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800">
+                    Source: https://github.com/RezaGhaeli/nextGen</a></p>
+            <p class="mt-1">The Express version:
+                <a href="https://rezaghaeli.github.io/apiGen/" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800">apiGen</a></p>
+            <p class="mt-3">
+                If you like this app and enjoy using it, you can donate any amount via
+                <a href="https://paypal.me/rezaghaeli" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800 font-medium">PayPal</a>
+                or
+                <a href="https://buymeacoffee.com/rezaghaeli" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:text-indigo-800 font-medium">Buy Me a Coffee</a>.
+                Your support encourages me to create more practical apps like this!
+            </p>
+            <br>
+            Copyright &copy; Reza Ghaeli 2026
+        </footer>
+    </main>
+
+    <script src="nextgen.js"></script>
+</body>
+
+</html>
